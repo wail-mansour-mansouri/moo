@@ -1,0 +1,103 @@
+@startuml
+!include style.iuml
+skinparam defaultFontSize 15
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 16
+skinparam ranksep 34
+skinparam packageStyle rectangle
+skinparam packageBorderColor #455A64
+skinparam packageFontStyle bold
+
+class Déclaration {
+  - référence : Chaîne {gelé}
+  - période : Période {gelé}
+  - modeDépôt : ModeDépôt {gelé}
+  - avecPaiement : Booléen
+  - dateDépôt : DateHeure [0..1]
+  - déclarant : Contribuable {gelé}
+  - type : TypeDéclaration {gelé}
+  - rédacteur : Utilisateur {gelé}
+  - déposant : Utilisateur [0..1]
+  - initiale : Déclaration [0..1]
+  --
+  + modifierLigne(r : Chaîne, m : Décimal)
+  + montantDû() : Décimal
+  + soumettre()
+  + invalider(motif : Chaîne)
+  + signerEtDéposer(u : Utilisateur) : AccuséRéception
+  + rectifier(u : Utilisateur) : Déclaration
+  + remplacer()
+  ~ changerEtat(e : EtatDéclaration)
+}
+class LigneDéclaration {
+  - rubrique : Chaîne {gelé}
+  - montant : Décimal
+}
+class AccuséRéception {
+  - numéro : Chaîne {gelé}
+  - dateHeure : DateHeure {gelé}
+}
+abstract class EtatDéclaration <<état>> {
+  + soumettre(d : Déclaration)
+  + invalider(d : Déclaration, motif : Chaîne)
+  + signerEtDéposer(d : Déclaration, u : Utilisateur)
+  + rectifier(d : Déclaration, u : Utilisateur) : Déclaration
+  + remplacer(d : Déclaration)
+  + estModifiable() : Booléen
+}
+class Brouillon <<singleton>> {
+  + soumettre(d)
+  + signerEtDéposer(d, u)
+  + estModifiable()
+}
+class EnAttenteValidation <<singleton>> {
+  + invalider(d, motif)
+  + signerEtDéposer(d, u)
+}
+class Déposée <<singleton>> {
+  + rectifier(d, u)
+  + remplacer(d)
+}
+class Remplacée <<singleton>>
+class Paiement {
+  - référence : Chaîne {gelé}
+  - typeVersement : TypeVersement
+  - période : Période
+  - montant : Décimal
+  - mode : ModePaiement [0..1]
+  - dateDépôt : DateHeure [0..1]
+  - référenceTransaction : Chaîne [0..1]
+  - état : EtatPaiement
+  - contribuable : Contribuable {gelé}
+  - compteDébité : CompteBancaire [0..1]
+  --
+  + soumettre()
+  + invalider(motif : Chaîne)
+  + signerEtDéposer(m : ModePaiement,
+        cb : CompteBancaire)
+  + confirmer() : Quittance
+  + rejeter(motif : Chaîne)
+}
+class Quittance {
+  - numéro : Chaîne {gelé}
+  - dateEncaissement : Date {gelé}
+  - montant : Décimal {gelé}
+}
+
+Déclaration "0..1\n- déclaration" <-right- "0..*" Paiement : règle
+Déclaration "1" --> "0..1\n- accusé" AccuséRéception
+Déclaration "*" --> "1\n- état" EtatDéclaration
+Déclaration "1" *---> "1..*\n- lignes" LigneDéclaration
+EtatDéclaration <|-- Brouillon
+EtatDéclaration <|-- EnAttenteValidation
+EtatDéclaration <|-- Déposée
+EtatDéclaration <|-- Remplacée
+Paiement "1" ---> "0..1\n- quittance" Quittance
+AccuséRéception -[hidden]right- EtatDéclaration
+LigneDéclaration -[hidden]right- Brouillon
+Brouillon -[hidden]right- EnAttenteValidation
+EnAttenteValidation -[hidden]right- Déposée
+Déposée -[hidden]right- Remplacée
+@enduml

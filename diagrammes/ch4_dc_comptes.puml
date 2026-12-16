@@ -1,0 +1,80 @@
+@startuml
+!include style.iuml
+skinparam defaultFontSize 15
+hide circle
+hide empty members
+left to right direction
+skinparam nodesep 25
+skinparam ranksep 22
+abstract class Contribuable {
+  identifiantFiscal {unique}
+  adresse
+}
+class PersonnePhysique {
+  nom
+  prénom
+  cnie
+}
+class PersonneMorale {
+  raisonSociale
+  formeJuridique
+  ice [0..1] {unique}
+  numéroRC [0..1]
+}
+class Mandat {
+  référence
+  dateDébut
+  dateFin [0..1]
+  état : EtatMandat
+  --
+  estValide()
+  révoquer()
+}
+class Utilisateur {
+  identifiant {unique}
+  nom
+  email
+  état : EtatCompte
+  --
+  activer()
+  désactiver()
+}
+class Habilitation {
+  profils : Profil [1..*]
+  dateDébut
+  dateFin [0..1]
+  --
+  autorise(profil)
+}
+enum Profil <<enumeration>> {
+  rédacteur
+  responsableDéclaration
+  responsablePaiement
+  consultation
+}
+class CompteAdhérent {
+  numéroAdhésion {unique}
+  dateAdhésion
+  emailNotification
+  workflowAllégé
+  état : EtatCompte
+  --
+  activer()
+  désactiver()
+}
+class CompteBancaire {
+  rib {unique}
+  banque
+  autorisationPrélèvement
+}
+PersonnePhysique -right-|> Contribuable : {complet,\ndisjoint}
+PersonneMorale -right-|> Contribuable
+Contribuable "1..*" <-- "*" Utilisateur : agit pour
+(Contribuable, Utilisateur) .. Habilitation
+Contribuable "1 mandant" <-- "0..*" Mandat
+Utilisateur "1..*" --* "1" CompteAdhérent
+Mandat "0..*" --> "1 délégué" CompteAdhérent
+Contribuable "1 titulaire" <-- "0..1" CompteAdhérent
+CompteBancaire "0..*" -- "1" CompteAdhérent
+Habilitation .right.> Profil
+@enduml

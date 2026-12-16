@@ -1,0 +1,88 @@
+% Chapitre 7 (M4).
+\chapter{Conception détaillée}\label{chap:detaillee}
+\begingroup\emergencystretch=3em
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.9}
+
+Nous appliquons le micro-processus de conception détaillée aux catégories \emph{Déclarations} et \emph{Paiements},
+dont les DS ont été tracés au chapitre~\ref{chap:analyse} ; les noms d'analyse sont conservés et les classes techniques
+suivent le chapitre~\ref{chap:generique}.
+
+\section{Diagramme de classes détaillé}
+\phantomsection\addcontentsline{toc}{subsection}{Concevoir les classes, les associations, les attributs, les opérations}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[scale=0.44]{ch7_dc_detaille}
+\caption{Diagramme de classes détaillé (extrait) des catégories Déclarations et Paiements, patron État}\label{fig:ch7_dc_detaille}
+\end{figure}
+
+\paragraph{Concevoir les classes.} L'énumération \texttt{EtatDéclaration} devient une hiérarchie selon le patron
+État du chapitre~\ref{chap:generique} : chaque état du DET (figure~\ref{fig:ch4_det_declaration}) est une
+sous-classe singleton sans attribut qui ne redéfinit que les événements admis ; \texttt{Déclaration} délègue chaque
+événement à son état courant (\texttt{soumettre()} appelle \texttt{état.soumettre(this)}), qui réalise la transition par
+\texttt{changerEtat}. Les gardes deviennent des tests (workflow allégé, RG10) et \texttt{estModifiable()} n'est vrai
+qu'au brouillon (RG12). \texttt{Paiement} suit le même patron (cinq états, non dessinés) ; \texttt{FichierEDI}, non
+dessinée, garde une énumération. Côté technique, chaque cas reçoit un contrôleur, \texttt{CtrlDéposerDéclaration}
+(IHM09, IHM10) ou \texttt{CtrlTélépayerVersement} (IHM12, IHM13), qui n'appelle que la façade de sa catégorie
+(figure~\ref{fig:ch7_dc_technique}) ; \texttt{ServicePaiements} ne connaît que \texttt{PasserellePaiement}, réalisée par
+un adaptateur par canal (patron Adaptateur).
+
+\paragraph{Concevoir les associations.} Elles suivent le sens des dépendances entre catégories ; chaque extrémité
+navigable devient un attribut privé : référence pour \texttt{0..1} ou \texttt{1} (\texttt{Paiement.déclaration}), liste
+pour \texttt{*} (\texttt{lignes}, gérée par \texttt{Déclaration} seule) ; les liens vers d'autres catégories sont notés
+en attributs typés. « Rectifie » ne va que de la rectificative vers l'\texttt{initiale} ; les parcours inverses
+(déclarations en attente d'un responsable) deviennent des requêtes paginées du repository. La classe d'association
+\texttt{Habilitation} devient une classe ordinaire.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[scale=0.445]{ch7_dc_technique}
+\caption{Classes techniques des catégories Déclarations et Paiements : façades, services, repository et adaptateurs
+de paiement (dépendances «\,use\,» en pointillés)}\label{fig:ch7_dc_technique}
+\end{figure}
+
+\paragraph{Concevoir les attributs.} Ils sont typés et privés, lus par des accesseurs, et \texttt{\{gelé\}} s'ils ne
+changent plus (reçus par le constructeur). Le «\,datatype\,» \texttt{Période} regroupe début et fin ;
+\texttt{/montantDû} devient \texttt{montantDû()} ; \texttt{référenceTransaction} rapproche la réponse de la banque du
+versement ; identifiant et version viennent d'\texttt{ObjetMétier}. En Java, \texttt{Décimal} devient
+\texttt{BigDecimal}.
+
+\paragraph{Concevoir les opérations.} Chaque message reçu dans les DS donne une opération à signature complète :
+\texttt{choisir(d)} et \texttt{invalider(d, motif)} deviennent des opérations du contrôleur (avec un identifiant) ;
+\texttt{signerEtDéposer(u)} renvoie l'accusé et \texttt{confirmer()} la quittance ; \texttt{autorise(profilRequis)} est
+appelé par \texttt{ServiceDéclarations}. Le message asynchrone \texttt{résultat(réf, débitOk)} devient
+\texttt{suivreTransmis()}, lancé par l'ordonnanceur, qui interroge \texttt{consulterStatut(réf)} : la partition Intégration
+n'appelle jamais le métier. \texttt{ServicePaiements} dépose la déclaration jointe dans la même transaction. Chaque
+opération remonte à un message de DS ou à une transition de DET (tableau~\ref{tab:ch4_coherence}) : le modèle est
+validé.
+
+\section{Conception du stockage des données}
+
+Nous retenons une base relationnelle (PostgreSQL) et JPA (chapitre~\ref{chap:generique}). Le schéma couvre les deux
+catégories et les tables qu'elles référencent ; règle de passage en italique, clé primaire soulignée, clé étrangère
+précédée de \# et suivie de sa table cible si son nom ne la désigne pas.
+
+\newcommand{\pk}[1]{\setbox0\hbox{#1}\rlap{\rule[-0.28ex]{\wd0}{0.4pt}}\box0}
+\newcommand{\regle}[1]{{\unskip\nobreak\hfil\penalty50\hskip1em\hbox{}\nobreak\hfill\mbox{\textit{#1}}\parfillskip=0pt\par}}
+\begin{list}{}{\setlength{\leftmargin}{1.2em}\setlength{\itemindent}{-1.2em}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\footnotesize\raggedright}
+\item \textsc{contribuable}(\pk{idContribuable}, identifiantFiscal, adresse) \regle{classe $\to$ table}
+\item \textsc{personne\_physique}(\pk{\#idContribuable}, nom, prénom, cnie) ; \textsc{personne\_morale}(\pk{\#idContribuable}, raisonSociale, formeJuridique, ice, numéroRC) \regle{héritage}
+\item \textsc{compte\_adherent}(\pk{idCompte}, numéroAdhésion, dateAdhésion, emailNotification, workflowAllégé, état, \#idTitulaire\,$\to$\,\textsc{contribuable}) \regle{\texttt{0..1}--\texttt{1} : clé unique}
+\item \textsc{utilisateur}(\pk{idUtilisateur}, identifiant, nom, email, empreinteMotDePasse, état, \#idCompte) \regle{composition}
+\item \textsc{habilitation}(\pk{\#idUtilisateur}, \pk{\#idContribuable}, dateDébut, dateFin) ; \textsc{habilitation\_profil}(\pk{\#idUtilisateur}, \pk{\#idContribuable}, \pk{profil}) \regle{classe d'association ; multivalué}
+\item \textsc{mandat}(\pk{idMandat}, référence, dateDébut, dateFin, état, \#idMandant\,$\to$\,\textsc{contribuable}, \#idDélégué\,$\to$\,\textsc{compte\_adherent}) \regle{\texttt{*}--\texttt{1}}
+\item \textsc{compte\_bancaire}(\pk{idCompteBancaire}, rib, banque, autorisationPrélèvement, \#idCompte) ; \textsc{type\_impot}(\pk{code}, libellé) ; \textsc{type\_declaration}(\pk{code}, libellé, périodicité, versionSchéma, \#codeImpôt\,$\to$\,\textsc{type\_impot}) \regle{\texttt{*}--\texttt{1}}
+\item \textsc{declaration}(\pk{idDéclaration}, référence, périodeDébut, périodeFin, modeDépôt, avecPaiement, dateDépôt, état, version, \#idDéclarant\,$\to$\,\textsc{contribuable}, \#codeType\,$\to$\,\textsc{type\_declaration}, \#idRédacteur, \#idDéposant\,$\to$\,\textsc{utilisateur}, \#idInitiale\,$\to$\,\textsc{declaration}) \regle{«\,datatype\,» ; réflexive}
+\item \textsc{ligne\_declaration}(\pk{\#idDéclaration}, \pk{numLigne}, rubrique, montant) \regle{composition}
+\item \textsc{accuse\_reception}(\pk{idAccusé}, numéro, dateHeure, \#idDéclaration) ; \textsc{quittance}(\pk{idQuittance}, numéro, dateEncaissement, montant, \#idPaiement) \regle{\texttt{1}--\texttt{0..1} : clé unique}
+\item \textsc{fichier\_edi}(\pk{idFichier}, nomFichier, dateEnvoi, taille, chemin, état, motifRejet, \#idEnvoyéPar\,$\to$\,\textsc{utilisateur}, \#idDéclaration) \regle{\texttt{0..1}--\texttt{0..1}}
+\item \textsc{paiement}(\pk{idPaiement}, référence, typeVersement, périodeDébut, périodeFin, montant, mode, dateDépôt, état, référenceTransaction, version, \#idContribuable, \#idDéclaration, \#idCompteBancaire) \regle{\texttt{0..1} : clé nulle}
+\end{list}
+
+\paragraph{Héritage et classe d'association.} Pour \texttt{Contribuable}, nous retenons une table par classe (en JPA,
+\texttt{JOINED}) : cible de nombreuses clés étrangères, il lui faut sa propre table, et une table unique laisserait vides
+la moitié des colonnes, car ses sous-classes ne partagent que l'IF et l'adresse. \texttt{Habilitation} devient une table
+de liens dont la clé (utilisateur, contribuable) garantit une seule habilitation par couple ; ses \texttt{profils}
+multivalués vont dans \textsc{habilitation\_profil}, limitée aux quatre profils par un \texttt{CHECK}. Les classes
+d'état ne deviennent pas des tables : la colonne \texttt{état} stocke le code de l'état courant. Nous supposons que les
+fichiers EDI et PDF restent des fichiers référencés par leurs métadonnées.
+\endgroup

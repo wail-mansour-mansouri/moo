@@ -1,0 +1,52 @@
+@startuml
+!include style.iuml
+skinparam defaultFontSize 15
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 14
+skinparam ranksep 42
+class Déclaration {
+  - période : Période {gelé}
+  - avecPaiement : Booléen
+  --
+  + soumettre()
+  + invalider(motif : Chaîne)
+  + signerEtDéposer(u : Utilisateur) : AccuséRéception
+  ~ changerEtat(e : EtatDéclaration)
+}
+abstract class EtatDéclaration <<état>> {
+  + soumettre(d)
+  + invalider(d, motif)
+  + signerEtDéposer(d, u)
+  + rectifier(d, u)
+  + estModifiable() : Booléen
+}
+class Brouillon <<singleton>> {
+  + soumettre(d)
+  + signerEtDéposer(d, u)
+  + estModifiable()
+}
+class EnAttenteValidation <<singleton>> {
+  + invalider(d, motif)
+  + signerEtDéposer(d, u)
+}
+class Déposée <<singleton>> {
+  + rectifier(d, u)
+}
+class Remplacée <<singleton>>
+note right of Déclaration
+  soumettre() {
+    état.soumettre(this)
+  }
+end note
+note right of EtatDéclaration
+  par défaut : lève
+  « transition interdite »
+end note
+Déclaration "*" -down-> "1\n- état" EtatDéclaration
+EtatDéclaration <|-- Brouillon
+EtatDéclaration <|-- EnAttenteValidation
+EtatDéclaration <|-- Déposée
+EtatDéclaration <|-- Remplacée
+@enduml

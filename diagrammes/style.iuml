@@ -1,0 +1,14 @@
+' Style sobre commun (noir et blanc) pour tous les diagrammes
+skinparam monochrome true
+skinparam shadowing false
+skinparam handwritten false
+skinparam roundCorner 0
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 15
+skinparam ArrowColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFFFF
+skinparam noteBorderColor #000000
+skinparam swimlaneTitleFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam packageStyle folder

@@ -1,0 +1,46 @@
+@startuml s_stockage
+' Version simplifiée pour la diapositive 15 : extrait du schéma relationnel (ch.7, conception du stockage)
+!include style.iuml
+hide circle
+hide methods
+hide empty members
+skinparam nodesep 50
+skinparam ranksep 50
+
+class "CONTRIBUABLE" as C <<table>> {
+  <u>idContribuable</u>
+  identifiantFiscal
+  adresse
+}
+class "PERSONNE_MORALE" as PM <<table>> {
+  <u>#idContribuable</u>
+  raisonSociale, ice, numéroRC
+}
+class "PERSONNE_PHYSIQUE" as PP <<table>> {
+  <u>#idContribuable</u>
+  nom, prénom, cnie
+}
+class "DECLARATION" as D <<table>> {
+  <u>idDéclaration</u>
+  périodeDébut, périodeFin
+  état, version
+  #idDéclarant
+  #idInitiale
+}
+class "LIGNE_DECLARATION" as L <<table>> {
+  <u>#idDéclaration</u>, <u>numLigne</u>
+  rubrique, montant
+}
+class "PAIEMENT" as P <<table>> {
+  <u>idPaiement</u>
+  montant, mode, état
+  #idDéclaration, nulle si acompte
+}
+
+PM -up-> C
+PP -up-> C
+D -up-> C : #idDéclarant
+D --> D : rectifie
+L -up-> D
+P -up-> D : 0..1
+@enduml

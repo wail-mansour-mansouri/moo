@@ -1,0 +1,25 @@
+% Figure du ch.3 : couches logicielles et partitions. Compiler dans diagrammes/ : pdflatex ch3_couches.tex
+\documentclass[border=2pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\usepackage[french]{babel}
+\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta}
+\definecolor{p7bleu}{HTML}{000000}\definecolor{fond}{HTML}{F2F2F2}
+\begin{document}\footnotesize
+\begin{tikzpicture}[
+  couche/.style={draw=p7bleu,fill=fond,minimum width=5.4cm,minimum height=0.95cm,align=left,text width=5.2cm,inner sep=3pt},
+  part/.style={draw=p7bleu,fill=white,dashed,align=flush left,text width=2.6cm,inner sep=3pt},
+  dep/.style={-{Stealth[length=4pt]},dashed,gray!70!black}]
+\node[couche] (P) {\textbf{Présentation} «layer»\\ pages, formulaires (fr/ar), aide \hfill CT07};
+\node[couche,below=0.28cm of P] (A) {\textbf{Application} «layer»\\ sessions, écrans, droits \hfill CT01, CT02};
+\node[couche,below=0.28cm of A] (M) {\textbf{Métier} «layer»\\ objets, règles RG, signature \hfill CT04};
+\node[couche,below=0.28cm of M] (D) {\textbf{Accès aux données} «layer»\\ objets $\leftrightarrow$ tables, transactions \hfill CT03};
+\node[couche,below=0.28cm of D] (S) {\textbf{Stockage} «layer»\\ SGBDR, sauvegardes \hfill CT09};
+\node[part,minimum height=2.18cm,anchor=north west] (I) at ([xshift=0.35cm]A.north east)
+  {\textbf{Intégration}\\ «partition»\\[2pt] fichiers EDI et PDF, paiement, e-mail\\[2pt] \hfill CT05, CT06};
+\node[part,minimum height=2.18cm,anchor=north west] (X) at ([xshift=0.35cm]D.north east)
+  {\textbf{Exploitation}\\ «partition»\\[2pt] journal, audit, supervision, lots\\[2pt] \hfill CT08, CT09};
+\foreach \a/\b in {P/A,A/M,M/D,D/S} \draw[dep] (\a.south) -- (\b.north);
+\draw[dep] (A.east) -- (A.east -| I.west);
+\draw[dep] (M.east -| I.west) -- (M.east);
+\draw[dep] (D.east) -- (D.east -| X.west);
+\end{tikzpicture}
+\end{document}

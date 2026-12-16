@@ -1,0 +1,56 @@
+@startuml
+!include style.iuml
+skinparam defaultFontSize 15
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 26
+skinparam ranksep 24
+class CtrlDéposerDéclaration <<controller>> {
+  + choisir(idD : Entier) : Vue
+  + signerEtDéposer(idD : Entier) : Vue
+  + invalider(idD : Entier, motif : Chaîne) : Vue
+}
+class CtrlTélépayerVersement <<controller>> {
+  + signerEtDéposer(idP : Entier, m : ModePaiement,
+        idCb : Entier, accord : Booléen) : Vue
+}
+interface IDéclarations <<façade>> {
+  + listerEnAttente(u : Utilisateur, page : Entier) : Liste<Déclaration>
+  + signerEtDéposer(idD : Entier, u : Utilisateur) : AccuséRéception
+  + invalider(idD : Entier, motif : Chaîne, u : Utilisateur)
+}
+interface IPaiements <<façade>> {
+  + signerEtDéposer(idP : Entier, m : ModePaiement,
+        idCb : Entier, accord : Booléen, u : Utilisateur)
+  + suivreTransmis()
+}
+class ServiceDéclarations {
+  .. {transactionnel, audité} ..
+}
+class ServicePaiements {
+  .. {transactionnel, audité} ..
+}
+interface "DéclarationRepository" as DéclarationRepository <<repository>> {
+  + trouverEnAttente(c : Liste<Contribuable>,
+        page : Entier) : Liste<Déclaration>
+}
+interface PasserellePaiement {
+  + initier(p : Paiement) : Chaîne
+  + consulterStatut(réf : Chaîne) : Statut
+}
+class "AdaptateurPrélèvement\n(→ Banque)" as AdaptateurPrélèvement
+class "AdaptateurCarte\n(→ CMI)" as AdaptateurCarte
+
+CtrlDéposerDéclaration ..> IDéclarations
+CtrlDéposerDéclaration .right.> CtrlTélépayerVersement : "redirige\n[avecPaiement]"
+CtrlTélépayerVersement ..> IPaiements
+IDéclarations <|.. ServiceDéclarations
+IPaiements <|.. ServicePaiements
+ServiceDéclarations ..> DéclarationRepository
+ServicePaiements .left.> IDéclarations
+ServicePaiements .right.> PasserellePaiement
+PasserellePaiement <|.. AdaptateurPrélèvement
+PasserellePaiement <|.. AdaptateurCarte
+DéclarationRepository -[hidden]right- AdaptateurPrélèvement
+@enduml

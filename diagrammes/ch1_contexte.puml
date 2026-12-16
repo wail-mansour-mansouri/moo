@@ -1,0 +1,24 @@
+@startuml
+!include style.iuml
+left to right direction
+skinparam defaultFontSize 15
+skinparam nodesep 10
+skinparam ranksep 40
+actor "Représentant\nlégal" as RL
+actor "Utilisateur adhérent\n(Rédacteur, Resp. déclaration,\nResp. paiement, Consultation)" as U
+actor "Adhérent délégué" as D
+actor "Tiers\nvérificateur" as T
+rectangle "<<système>>\n\n**Simpl-DGI**\n(téléservices SIMPL)" as S #EAF1F8
+actor "Agent DGI" as A
+rectangle "<<acteur>>\nBanque" as B
+rectangle "<<acteur>>\nPlateforme de\npaiement (CMI)" as C
+rectangle "<<acteur>>\nMessagerie\nélectronique" as M
+RL --> S : demande d'adhésion, utilisateurs,\nmandats, RIB ⇄ code de\nconfirmation, état du compte
+U --> S : déclaration, fichier EDI, versement,\ndemande d'attestation ⇄ accusé,\nquittance, attestation, situation
+D --> S : déclaration ou fichier EDI\npour un mandant ⇄ accusé,\nsuivi du traitement EDI
+T --> S : données d'une attestation\n⇄ authentique ou non
+S --> A : adhésions et demandes\nà traiter ⇄ activation,\ndécision, référentiel
+S --> B : ordre de prélèvement\n⇄ confirmation ou rejet
+S --> C : demande d'autorisation\n⇄ autorisation carte
+S --> M : codes de connexion,\naccusés, notifications
+@enduml

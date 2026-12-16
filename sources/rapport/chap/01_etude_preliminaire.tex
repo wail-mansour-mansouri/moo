@@ -1,0 +1,104 @@
+\chapter{Étude préliminaire}\label{chap:prelim}
+
+\section{Démarche de rétro-ingénierie}
+
+Faute de cahier des charges, nous sommes partis du système existant : page « Téléservices » du portail,
+\emph{Charte d'utilisation des SIMPL}, \emph{Cahier des charges du mode EDI de Simpl-IS} (v1.0, 2010), aide en ligne
+de SIMPL-IR, guide SIMPL de 2015, formulaire public de vérification des attestations et communiqués de la DGI. Pour
+chaque téléservice, une grille relève les utilisateurs, les conditions préalables, les entrées, les résultats, les
+systèmes externes et les règles visibles. Les écrans réservés aux adhérents n'ont pas été vus : ce qui en est déduit
+est donc signalé comme hypothèse.
+
+Cette lecture fait aussi apparaître des \emph{besoins opérationnels}, qui seront repris au chapitre~3 : services
+ouverts 24\,h/24 et 7\,j/7 ; connexion par identifiant, mot de passe et, depuis 2024 environ, code envoyé par e-mail ;
+navigateur compatible avec un chiffrement de 256 bits ; fichiers EDI au format XML, validés par un schéma XSD, de 1~Mo
+au plus et contrôlés par lots ; pics de charge aux échéances fiscales. Les volumes (nombre d'adhérents, de déclarations
+par échéance) ne sont pas publiés et restent à estimer.
+
+\section{Modules préliminaires}
+
+Nous avons regroupé les téléservices du périmètre en six modules, selon leur finalité et leurs acteurs
+(tableau~\ref{tab:modules}). Ces modules deviendront les paquetages de cas d'utilisation du chapitre~\ref{chap:besoins}.
+
+\begin{table}[H]\centering\footnotesize
+\caption{Modules préliminaires de Simpl-DGI}\label{tab:modules}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3cm}>{\raggedright}p{3.6cm}>{\raggedright}X>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+Module & Téléservices observés & Fonctions principales & Acteurs\\
+\midrule
+1. Adhésion et habilitations & SIMPL-Adhésion & adhérer, activer l'adhésion, gérer les utilisateurs et leurs profils, les mandats, les modes de paiement, s'authentifier & représentant légal, agent DGI, utilisateurs\\
+2. Télédéclaration & SIMPL-IS, SIMPL-TVA (EFI et EDI) & saisir une déclaration ou envoyer un fichier, la valider, la déposer, la rectifier & rédacteur, responsables, adhérent délégué\\
+3. Télépaiement & versements SIMPL & saisir un versement, le valider et le payer, obtenir la quittance & rédacteur, responsable paiement, banque, CMI\\
+4. Attestations & Vos attestations ; vérification en ligne & demander, instruire, délivrer et vérifier une attestation & utilisateurs, agent DGI, tiers vérificateur\\
+5. Consultation & Votre compte fiscal (vue simplifiée) & consulter déclarations, versements, accusés, quittances, suivi EDI & tous les utilisateurs\\
+6. Référentiel fiscal & non visible, module déduit & gérer les types d'impôts, les modèles de déclaration et les échéances & agent DGI\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Acteurs}
+
+Le tableau~\ref{tab:acteurs} classe les acteurs selon les deux critères du cours : principal ou secondaire, humain ou
+système. Les systèmes externes sont dessinés en rectangle «\,acteur\,».
+
+\begin{table}[H]\centering\footnotesize
+\caption{Acteurs de Simpl-DGI}\label{tab:acteurs}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.7cm}>{\raggedright}p{2.9cm}X@{}}
+\toprule
+Acteur & Type & Rôle vis-à-vis du système\\
+\midrule
+Représentant légal & principal, humain & inscrit l'entreprise, gère ses utilisateurs, mandats et modes de paiement\\
+Rédacteur & principal, humain & saisit déclarations et versements, envoie les fichiers EDI\\
+Responsable déclaration & principal, humain & valide ou invalide, signe et dépose les déclarations sans paiement\\
+Responsable paiement & principal, humain & valide et dépose les versements et les déclarations avec paiement\\
+Consultation & principal, humain & consulte les déclarations et les versements\\
+Adhérent délégué & principal, humain & expert-comptable ou fiduciaire qui déclare pour ses clients (mandat)\\
+Agent DGI & principal, humain & active les adhésions, instruit les attestations, tient le référentiel \hyp\\
+Tiers vérificateur & principal, humain & vérifie sans compte l'authenticité d'une attestation\\
+Banque & secondaire, système & exécute le prélèvement, le confirme ou le rejette\\
+Plateforme de paiement (CMI) & secondaire, système & autorise les paiements par carte\\
+Messagerie électronique & secondaire, système & achemine codes de connexion, confirmations et notifications\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\begin{minipage}[c]{0.46\linewidth}\centering
+\includegraphics[width=\linewidth]{ch1_acteurs}
+\captionof{figure}{Généralisation des acteurs humains}\label{fig:ch1_acteurs}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}
+Le site distingue quatre profils : nous en faisons quatre acteurs, car leurs droits diffèrent (celui qui saisit
+n'engage pas l'entreprise). Ils partagent la connexion et la consultation : nous les généralisons en un acteur abstrait
+\emph{Utilisateur adhérent}, dont le représentant légal est aussi une spécialisation. Nous supposons que l'adhérent
+délégué agit comme un rédacteur pour ses clients \hyp. Le logiciel comptable n'est pas un acteur : c'est l'outil du
+rédacteur, extérieur à la DGI.
+\end{minipage}
+
+\medskip
+La figure~\ref{fig:ch1_contexte} présente le contexte dynamique : le système au centre, les acteurs autour et
+les principaux messages échangés. Sur chaque lien, le texte placé avant la double flèche est envoyé par l'origine du lien,
+le texte placé après est la réponse.
+
+\fig[0.98]{ch1_contexte}{Diagramme de contexte dynamique de Simpl-DGI}
+
+\section{Processus « télédéclaration et télépaiement »}
+
+Nous représentons le processus le plus riche et le mieux documenté : le dépôt d'une déclaration accompagnée d'un
+paiement, par exemple une déclaration de TVA avec un montant dû (figure~\ref{fig:ch1_da_declaration}). Il fait
+intervenir trois acteurs et le système, et montre les états successifs de la déclaration.
+
+Le rédacteur saisit la déclaration et le versement ; le système les contrôle et les enregistre à l'état
+\emph{brouillon}. Une fois soumise, la déclaration passe \emph{en attente de validation} et le responsable est averti
+par e-mail. Deux décisions suivent. Si le responsable invalide, la déclaration revient au brouillon et le rédacteur la
+corrige. S'il valide, il choisit le mode de paiement, donne son accord au prélèvement, signe et dépose : la déclaration
+est \emph{déposée} et un accusé numéroté et horodaté est délivré.
+
+Le processus a deux fins possibles. La banque confirme le débit et une quittance est émise ; ou elle le rejette, et nous
+supposons alors que le versement passe à l'état \emph{rejeté}, le montant restant dû. Sans paiement, le responsable
+déclaration tient le couloir du responsable et le couloir Banque disparaît. En \emph{workflow allégé}, le rédacteur
+dépose lui-même.
+
+\begin{figure}[p]\centering
+\includegraphics[width=0.62\linewidth]{ch1_da_declaration}
+\caption{Diagramme d'activités : télédéclaration avec télépaiement par prélèvement}\label{fig:ch1_da_declaration}
+\end{figure}

@@ -1,0 +1,21 @@
+@startuml
+!include style.iuml
+skinparam defaultFontSize 15
+skinparam stateBackgroundColor #EAF1F8
+skinparam stateBorderColor #1F4E79
+skinparam ranksep 30
+skinparam nodesep 30
+hide empty description
+state "Brouillon" as B
+state "En attente de validation" as EA
+state "Transmis" as T
+state "Payé" as PAY
+state "Rejeté" as REJ
+[*] -right-> B : saisir
+B -right-> EA : soumettre
+EA --> B : invalider(motif)
+EA --> T : signerEtDéposer(mode, compte)\n[profil requis] / envoyer l'ordre
+T --> PAY : confirmer /\ncréer la quittance
+T -right-> REJ : rejeter(motif)
+REJ --> EA : soumettre
+@enduml

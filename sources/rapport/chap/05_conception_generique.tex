@@ -1,0 +1,69 @@
+\chapter{Conception générique}\label{chap:generique}
+
+La conception générique associe à chaque cas technique du chapitre~\ref{chap:techniques} un \emph{framework
+technique}, ensemble de classes qui collaborent à une responsabilité technique ; elle ignore le métier fiscal. Les choix
+ci-dessous sont nos propositions : les technologies de la DGI ne sont pas publiées. Deux indices observables
+orientent vers Java : l'adresse \texttt{/wps/portal} est celle d'IBM WebSphere Portal et des pages en
+\texttt{login.do?method=…} rappellent Struts. Nous proposons donc la pile Java libre Spring ; ASP.NET Core ou Symfony
+conviendraient aussi.
+
+\section{Architecture MVC en couches}
+
+Nous projetons le patron MVC sur les couches de la figure~\ref{fig:ch3_couches}. La \emph{vue} (couche
+présentation) est une page générée par le serveur ; le \emph{contrôleur} (couche application) reçoit l'action de
+l'utilisateur, vérifie la saisie et enchaîne les écrans du cas ; le \emph{modèle} réunit les façades et les objets de la
+couche métier. Le contrôleur ne voit le métier qu'à travers une \emph{façade} par catégorie ; les services métier
+chargent et sauvegardent les objets par des \emph{repositories} (accès aux données), adossés au SGBDR (stockage). Toutes
+les dépendances descendent ; les partitions sont appelées par les couches, jamais l'inverse. Pour la vue, nous préférons
+un rendu serveur (Thymeleaf) à une application Angular : il fonctionne sur les navigateurs anciens encore cités (ET10)
+et expose moins de code au poste client ; une API REST pourra s'ajouter sur les mêmes façades pour le mobile.
+
+\section{Frameworks proposés par cas technique}
+
+\begin{table}[H]\centering\footnotesize
+\caption{Frameworks techniques proposés (proposition de l'équipe)}\label{tab:frameworks}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.5cm}>{\raggedright}p{1.05cm}>{\raggedright}X>{\raggedright\arraybackslash}p{2.75cm}@{}}
+\toprule
+Framework & CT & Technologies proposées & Patrons, mécanismes\\
+\midrule
+Noyau présentation & CT07 & Thymeleaf (rendu serveur), gabarits de pages communs, messages en français et en arabe & Vue (MVC), gabarit\\
+Noyau applicatif & CT07 & Spring MVC (un contrôleur par cas), Bean Validation pour les contrôles de saisie & Contrôleur frontal\\
+Sécurité & CT01, CT02 & Spring Security : captcha, second facteur par code e-mail, verrouillage après échecs, empreintes BCrypt ; profils = rôles, contrôle du mandat & Chaîne de filtres ; \{habilitation\}\\
+Noyau métier & CT03, CT04 & Spring Boot, services transactionnels, une façade par catégorie d'analyse & Façade, État ; \{transactionnel\}\\
+Signature, horodatage & CT04 & service de signature : code à usage unique ou certificat (Bouncy Castle) ; horloge synchronisée, accusés numérotés & Stratégie\\
+Accès aux données & CT03 & JPA/Hibernate, Spring Data JPA, PostgreSQL ; verrou optimiste contre les modifications simultanées (ET11) & Repository (DAO)\\
+Intégration : fichiers & CT05 & JAXB et XSD (contrôle de niveau 1), Spring Batch (niveau 2) ; PDF (OpenPDF) avec code de vérification en QR code & Chaîne de responsabilité\\
+Intégration : paiement, e-mail & CT06 & interface de passerelle et un adaptateur par canal (CMI, banques) ; Spring Mail en asynchrone & Adaptateur, Fabrique ; \{asynch\}\\
+Journalisation et audit & CT08 & SLF4J et Logback ; aspect Spring AOP qui écrit les opérations \{audité\} dans une table d'audit en ajout seul & Intercepteur, Singleton\\
+Exploitation & CT09 & Spring Boot Actuator, Prometheus et Grafana ; répartiteur Nginx ; réplication et sauvegardes PostgreSQL ; ordonnanceur & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent Les trois mécanismes notés en valeurs étiquetées sont définis une fois pour toutes :
+\texttt{\{transactionnel\}} (l'opération réussit entièrement ou est annulée, ET11), \texttt{\{audité\}} (chaque appel
+laisse une trace « qui, quoi, quand », ET06) et \texttt{\{habilitation = profil\}} (le profil de l'appelant est vérifié
+avant l'exécution, ET03).
+
+\section{Squelette générique des frameworks}
+
+La figure~\ref{fig:ch5_frameworks} montre comment les frameworks collaborent, sans aucune règle fiscale. Le contrôleur
+n'appelle que la façade ; le service qui la réalise est transactionnel et audité, charge et sauvegarde les objets par un
+\emph{repository} générique et joint les systèmes externes par des interfaces. Le patron État est préparé dans
+le noyau métier : un objet métier délègue chaque événement à son état courant, qui réalise la transition ; le
+chapitre~7 l'appliquera à \emph{Déclaration} (Brouillon, En attente de validation, Déposée, Remplacée). Le patron
+Adaptateur isole les canaux de paiement : le métier ne connaît que \emph{PasserellePaiement}, et ajouter un
+canal revient à écrire un adaptateur. Aux chapitres~6 et 7, chaque catégorie suivra ce squelette avec les noms
+\emph{Ctrl<Cas>}, \emph{I<Catégorie>} (façade), \emph{Service<Catégorie>} et \emph{<Classe>Repository}.
+
+\fig[0.93]{ch5_frameworks}{Squelette générique proposé : MVC, façade, repository, État et adaptateur}
+
+\section{Composants d'exploitation et prototype}
+
+Nous proposons cinq composants, déployés selon la figure~\ref{fig:ch3_deploiement} : «\,application\,» \emph{Portail des
+téléservices} (plusieurs instances derrière le répartiteur), «\,application\,» \emph{Back-office DGI} (activation,
+instruction, référentiel), «\,batch\,» \emph{Traitements EDI et échéances}, «\,DB instance\,» \emph{Base des
+téléservices} (PostgreSQL répliqué) et le relais de messagerie. Avant de développer le reste, un prototype
+traverserait toutes les couches sur un seul scénario, « saisir puis déposer une déclaration de TVA » : connexion à deux
+facteurs, envoi d'un petit fichier EDI, paiement par un adaptateur simulé et trace d'audit. Il validerait les
+frameworks et mesurerait les temps de réponse sous une charge d'échéance simulée (ET12).

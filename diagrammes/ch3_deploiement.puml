@@ -1,0 +1,32 @@
+@startuml
+!include style.iuml
+skinparam defaultFontSize 15
+skinparam nodesep 14
+skinparam ranksep 18
+skinparam nodeBackgroundColor #FFFFFF
+skinparam nodeBorderColor #1F4E79
+skinparam databaseBorderColor #1F4E79
+node "Poste de l'usager\n{navigateur, TLS}" as PC
+node "<<système externe>>\nBanques, CMI" as PAY
+node "<<système externe>>\nMessagerie" as SMTP
+node "DMZ" as DMZ {
+  node "Pare-feu applicatif\n+ répartiteur" as WAF
+  node "Serveurs web\n{number > 1}" as WEB
+}
+node "Zone interne DGI" as ZI {
+  node "Serveurs\nd'application\n{number > 1}" as APP
+  node "Poste de\nl'agent DGI" as AG
+  node "Serveur de\nlots (EDI)" as BATCH
+  database "SGBDR\n{réplication}" as DB
+}
+PC -down- WAF : <<internet>>\nHTTPS
+WAF -down- WEB
+WEB -down- APP : <<LAN>>
+AG -left- APP : <<LAN>>
+APP -down- DB : <<LAN>>
+BATCH -left- DB
+PAY -down- APP : HTTPS
+SMTP -down- APP : SMTP
+PC -[hidden]right- PAY
+PAY -[hidden]right- SMTP
+@enduml

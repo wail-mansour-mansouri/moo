@@ -1,0 +1,31 @@
+@startuml
+!include style.iuml
+skinparam defaultFontSize 15
+|Rédacteur|
+start
+repeat
+  :Saisir la\ndéclaration (EFI)\net le versement;
+  |Simpl-DGI|
+  :Déclaration\n[brouillon] ]
+  |Rédacteur|
+  :Soumettre\nà validation;
+  |Simpl-DGI|
+  :Déclaration\n[en attente\nde validation] ]
+  |Responsable\npaiement|
+  :Examiner la\ndéclaration et\nle versement;
+repeat while (validée ?) is ([non]) not ([oui])
+:Choisir le mode,\ndonner l'accord,\nsigner, déposer;
+|Simpl-DGI|
+:Déclaration\n[déposée] ]
+:Délivrer l'accusé,\ntransmettre l'ordre;
+|Banque|
+:Débiter\nle compte;
+|Simpl-DGI|
+if (débit\nconfirmé ?) then ([oui])
+  :Quittance\n[émise] ]
+  stop
+else ([non])
+  :Versement\n[rejeté] ]
+  stop
+endif
+@enduml
